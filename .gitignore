@@ -6,3 +6,5 @@ node_modules/
 notary-data/
 .tools/
 .DS_Store
+
+.vercel

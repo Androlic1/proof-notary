@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Proof Notary overview</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10.5pt/1.55 'Segoe UI', system-ui, sans-serif; color: #ebe4d1; background: #0b0c0f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 18mm 17mm; page-break-after: always; position: relative; overflow: hidden; background: radial-gradient(130mm 70mm at 85% 0, rgba(201,165,94,.18), transparent), #0b0c0f; }
+.page:last-child { page-break-after: auto; }
+h1, h2, h3 { font-family: 'Palatino Linotype', Palatino, Georgia, serif; margin: 0; color: #ebe4d1; }
+h1 { font-size: 33pt; line-height: 1.1; } h2 { font-size: 20pt; margin-bottom: 7mm; color: #ecd299; } h3 { font-size: 12.5pt; margin: 5mm 0 1.5mm; color: #ecd299; }
+.brand { display: flex; align-items: center; gap: 4mm; margin-bottom: 20mm; } .brand img { width: 17mm; } .brand b { font: 600 18pt 'Palatino Linotype', Georgia, serif; color: #ecd299; } .brand span { display: block; color: #9a9484; font-size: 9pt; }
+.eyebrow { color: #c9a55e; font-weight: 700; letter-spacing: .2em; font-size: 8.5pt; text-transform: uppercase; margin-bottom: 4mm; }
+em { color: #ecd299; }
+.lead { font-size: 13pt; color: #aaa391; max-width: 150mm; margin: 8mm 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 10mm; }
+.card { border: 1px solid #272b35; border-radius: 4mm; padding: 5mm; background: #14161c; }
+.card b { font-family: Georgia, serif; font-size: 22pt; color: #ecd299; display: block; }
+.card p { margin: 1mm 0 0; color: #9a9484; font-size: 9.5pt; }
+.shot { border: 1px solid #343947; border-radius: 3mm; overflow: hidden; margin: 4mm 0; }
+.shot img { display: block; width: 100%; }
+ul { padding-left: 5mm; margin: 2mm 0; } li { margin: 1.2mm 0; color: #cfc8b6; }
+p { color: #cfc8b6; }
+code { font: 9pt Consolas, monospace; background: #1c1f27; padding: .3mm 1.4mm; border-radius: 1mm; color: #ecd299; }
+pre { font: 8.8pt/1.5 Consolas, monospace; background: #0a0b0e; border: 1px solid #272b35; color: #d8d2c0; padding: 4mm; border-radius: 3mm; white-space: pre-wrap; }
+.foot { position: absolute; left: 17mm; right: 17mm; bottom: 10mm; display: flex; justify-content: space-between; color: #6c685d; font-size: 8.5pt; border-top: 1px solid #272b35; padding-top: 3mm; }
+a { color: #ecd299; }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+</style></head><body>
+
+<section class="page">
+  <div class="brand"><img src="img/logo.svg" alt=""><div><b>Proof Notary</b><span>a ledger for zkTLS attestations</span></div></div>
+  <p class="eyebrow">Verification you can prove later</p>
+  <h1>Every verdict, <em>sealed</em> in a ledger that cannot be quietly rewritten.</h1>
+  <p class="lead">Verifying a Primus attestation tells you something at one moment. Proof Notary makes that moment provable later: it checks the attestation, records the verdict in an append-only Merkle log signed by its own key, and returns a receipt anyone can verify offline.</p>
+  <div class="grid3">
+    <div class="card"><b>RFC 6962</b><p>Merkle log with inclusion and consistency proofs</p></div>
+    <div class="card"><b>47</b><p>tests, every proof exhaustively checked for small trees</p></div>
+    <div class="card"><b>0</b><p>servers needed to verify a receipt</p></div>
+  </div>
+  <h3>Why it matters</h3>
+  <ul>
+    <li>Rejections are logged too, so the log is a complete account of what was examined.</li>
+    <li>The attested data is committed with a random salt. The log reveals nothing, and the receipt holder can disclose and prove it later.</li>
+    <li>Auditors compare two signed heads and a consistency proof. A rewritten history cannot produce one.</li>
+  </ul>
+  <div class="foot"><span>Live: proof-notary-liart.vercel.app</span><span>1 / 4</span></div>
+</section>
+
+<section class="page">
+  <h2>Notarize</h2>
+  <p>Paste an attestation, set a policy (hosts, age, https) and seal it. The signature is recovered and compared with the Primus attestor, then the verdict becomes an entry with a signed receipt. This is a real attestation signed by Primus.</p>
+  <div class="shot"><img src="img/accepted.png" alt="An accepted entry"></div>
+  <div class="foot"><span>Notarize</span><span>2 / 4</span></div>
+</section>
+
+<section class="page">
+  <h2>The ledger</h2>
+  <p>A live Merkle tree. Click an entry to light the audit path that proves it is in the tree. Green leaves were accepted, red were rejected (forged, replayed or outside the policy).</p>
+  <div class="shot"><img src="img/ledger.png" alt="Ledger and tree"></div>
+  <div class="foot"><span>Ledger</span><span>3 / 4</span></div>
+</section>
+
+<section class="page">
+  <h2>Verify and audit</h2>
+  <div class="steps">
+    <div><h3>Verify a receipt offline</h3><div class="shot"><img src="img/tamper.png" alt="A tampered receipt is rejected"></div></div>
+    <div><h3>Catch a rewritten history</h3><div class="shot"><img src="img/audit.png" alt="A rewrite is detected"></div></div>
+  </div>
+  <h3>Command line and HTTP</h3>
+<pre>proof-notary notarize attestation.json --policy policy.json --out receipt.json
+proof-notary verify receipt.json --log-id 0x...
+proof-notary consistency 3 10 &gt; c.json  &amp;&amp;  proof-notary audit c.json
+proof-notary serve --port 8787      # POST /v1/notarize, GET /v1/sth ...</pre>
+  <p>Tested with: SHA-256 against <code>node:crypto</code>, roots against RFC 6962 vectors and an independent implementation, every inclusion proof up to 70 leaves, every consistency proof for all pairs up to 40, bit-flip tampering of every proof element, the real Primus signature, and a 300-entry stress run.</p>
+  <p>Live: <a href="https://proof-notary-liart.vercel.app">proof-notary-liart.vercel.app</a><br>Code: <a href="https://github.com/Androlic1/proof-notary">github.com/Androlic1/proof-notary</a> (MIT)</p>
+  <div class="foot"><span>Proof Notary</span><span>4 / 4</span></div>
+</section>
+</body></html>
