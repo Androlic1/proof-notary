@@ -12,6 +12,6 @@
   },
   "scripts": {
     "start": "node bin/proof-notary.js serve",
-    "test": "node --test test/"
+    "test": "node --test"
   }
 }

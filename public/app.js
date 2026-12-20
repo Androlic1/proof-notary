@@ -147,12 +147,47 @@ function notarize() {
     return;
   }
   setNote('att-note', '');
+  if (Array.isArray(att)) return notarizeBatch(att, policy);
   const out = notary.notarize(att, policy);
   state.openings[out.index] = out.receipt.opening || null;
   save();
   lastReceipt = out.receipt;
   showResult(out);
   toast(out.entry.verdict === 'accepted' ? 'Sealed as entry #' + out.index : 'Rejection recorded as entry #' + out.index);
+}
+
+const MAX_BATCH = 200;
+
+function notarizeBatch(list, policy) {
+  if (!list.length) return setNote('att-note', 'The list is empty.', 'bad');
+  if (list.length > MAX_BATCH) return setNote('att-note', `At most ${MAX_BATCH} attestations per batch.`, 'bad');
+  const outs = list.map((a) => {
+    const o = notary.notarize(a, policy);
+    state.openings[o.index] = o.receipt.opening || null;
+    return o;
+  });
+  save();
+  // Every receipt is re-issued against the final head, so they all verify against the same signed root.
+  const final = notary.size;
+  const receipts = outs.map((o) => {
+    const r = receiptFor(o.index);
+    r.proof = notary.inclusionProof(o.index, final);
+    r.sth = notary.sth(final);
+    return r;
+  });
+  lastReceipt = receipts;
+  const ok = outs.filter((o) => o.entry.verdict === 'accepted').length;
+  $('result-empty').hidden = true;
+  $('result-body').hidden = false;
+  const stamp = $('stamp');
+  stamp.textContent = `${ok} OF ${outs.length} ACCEPTED`;
+  stamp.className = 'stamp ' + (ok === outs.length ? 'ok' : 'no');
+  $('reasons').innerHTML = outs
+    .map((o) => `<li class="${o.entry.verdict === 'accepted' ? 'fine' : ''}"><code>#${o.index}</code>${esc(o.entry.verdict)}${o.entry.reasons.length ? ': ' + esc(o.entry.reasons.join(', ')) : ''}</li>`)
+    .join('');
+  $('facts').innerHTML = `<dt>Batch</dt><dd>${outs.length} attestations</dd><dt>Accepted</dt><dd>${ok}</dd><dt>Rejected</dt><dd>${outs.length - ok}</dd><dt>Log size</dt><dd>${final}</dd>`;
+  $('receipt-view').textContent = JSON.stringify(receipts, null, 2);
+  toast(`Sealed ${outs.length} entries (${ok} accepted)`);
 }
 
 function showResult({ entry, receipt, result }) {
@@ -421,10 +456,10 @@ $('btn-forge').addEventListener('click', () => {
 });
 $('btn-notarize').addEventListener('click', notarize);
 $('btn-copy-receipt').addEventListener('click', () => lastReceipt && copy(JSON.stringify(lastReceipt, null, 2), 'Receipt'));
-$('btn-dl-receipt').addEventListener('click', () => lastReceipt && download(`receipt-${lastReceipt.index}.json`, JSON.stringify(lastReceipt, null, 2)));
+$('btn-dl-receipt').addEventListener('click', () => lastReceipt && download(Array.isArray(lastReceipt) ? 'receipts.json' : `receipt-${lastReceipt.index}.json`, JSON.stringify(lastReceipt, null, 2)));
 $('btn-to-verify').addEventListener('click', () => {
   if (!lastReceipt) return;
-  $('rcpt').value = JSON.stringify(lastReceipt, null, 2);
+  $('rcpt').value = JSON.stringify(Array.isArray(lastReceipt) ? lastReceipt[0] : lastReceipt, null, 2);
   openTab('verify');
   runVerify();
 });
