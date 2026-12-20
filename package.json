@@ -1,0 +1,17 @@
+{
+  "name": "proof-notary",
+  "version": "1.0.0",
+  "description": "A tamper-evident log for zkTLS attestation verdicts, with receipts anyone can verify offline.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "bin": { "proof-notary": "bin/proof-notary.js" },
+  "exports": {
+    ".": "./public/lib/notary.js",
+    "./merkle": "./public/lib/merkle.js"
+  },
+  "scripts": {
+    "start": "node bin/proof-notary.js serve",
+    "test": "node --test test/"
+  }
+}

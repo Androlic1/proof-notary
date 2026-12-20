@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proof Notary · a tamper-evident ledger for zkTLS attestations</title>
+  <meta name="description" content="Verify a Primus attestation, record the verdict in an append-only signed Merkle log, and get a receipt anyone can check offline.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./" aria-label="Proof Notary home">
+      <img src="logo.svg" width="44" height="44" alt="">
+      <span><strong>Proof Notary</strong><small>a ledger for zkTLS attestations</small></span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" id="t-notarize" role="tab" aria-controls="p-notarize" type="button"><i>I</i> Notarize</button>
+      <button class="tab" id="t-ledger" role="tab" aria-controls="p-ledger" type="button"><i>II</i> Ledger</button>
+      <button class="tab" id="t-verify" role="tab" aria-controls="p-verify" type="button"><i>III</i> Verify</button>
+      <button class="tab" id="t-audit" role="tab" aria-controls="p-audit" type="button"><i>IV</i> Audit</button>
+    </nav>
+    <a class="gh" href="https://github.com/Androlic1/proof-notary" target="_blank" rel="noopener">GitHub</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Verification you can prove later</p>
+      <h1>Every verdict, <em>sealed</em> in a ledger that cannot be quietly rewritten.</h1>
+      <p class="lede">Proof Notary checks a Primus attestation, records the verdict in an append-only Merkle log signed by the log's own key, and hands back a receipt that anyone can verify offline. Rejections are logged too.</p>
+      <p class="local"><span class="dot"></span> Runs in your browser. The log and its key stay in this browser's storage.</p>
+    </section>
+
+    <!-- I. Notarize -->
+    <section class="pane" id="p-notarize" role="tabpanel" aria-labelledby="t-notarize">
+      <div class="cols">
+        <div class="card">
+          <h2><span class="num">I</span> The attestation</h2>
+          <label for="att">Paste a Primus attestation (JSON)</label>
+          <textarea id="att" spellcheck="false" rows="14" placeholder='{ "recipient": "0x…", "request": { … }, "signatures": ["0x…"] }'></textarea>
+          <div class="row">
+            <button class="btn" id="btn-real" type="button">Load a real Primus attestation</button>
+            <button class="btn ghost" id="btn-forge" type="button">Forge it (change one number)</button>
+          </div>
+          <p class="hint" id="att-note"></p>
+
+          <h3>Policy</h3>
+          <div class="fields">
+            <label for="pol-hosts">Allowed hosts <small>comma separated, empty = any</small></label>
+            <input id="pol-hosts" type="text" placeholder="api.github.com" autocomplete="off" spellcheck="false">
+            <label for="pol-age">Maximum age in seconds <small>empty = no limit</small></label>
+            <input id="pol-age" type="text" inputmode="numeric" placeholder="300" autocomplete="off">
+            <label class="check"><input id="pol-https" type="checkbox" checked> Require https</label>
+          </div>
+          <button class="btn primary" id="btn-notarize" type="button">Notarize <kbd>Ctrl ⏎</kbd></button>
+        </div>
+
+        <div class="card result" id="result" aria-live="polite">
+          <h2><span class="num">II</span> The entry</h2>
+          <div class="empty" id="result-empty">
+            <p>Nothing sealed yet.</p>
+            <p class="hint">Load the real attestation and press <b>Notarize</b>. Then forge it and notarize again to see a rejection get recorded.</p>
+          </div>
+          <div id="result-body" hidden>
+            <div class="stamp" id="stamp">ACCEPTED</div>
+            <ul class="reasons" id="reasons"></ul>
+            <dl class="facts" id="facts"></dl>
+            <div class="code-head"><h3>Receipt</h3>
+              <span>
+                <button class="link" id="btn-copy-receipt" type="button">Copy</button>
+                <button class="link" id="btn-dl-receipt" type="button">Download</button>
+                <button class="link" id="btn-to-verify" type="button">Verify it →</button>
+              </span>
+            </div>
+            <pre class="code" id="receipt-view"></pre>
+            <p class="hint">The receipt holds the entry, its position, the audit path and the signed tree head. The disclosed data in <code>opening</code> is only here, never in the log.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- II. Ledger -->
+    <section class="pane" id="p-ledger" role="tabpanel" aria-labelledby="t-ledger" hidden>
+      <div class="card">
+        <h2><span class="num">II</span> The ledger</h2>
+        <dl class="head-facts">
+          <div><dt>Entries</dt><dd id="l-size">0</dd></div>
+          <div><dt>Log address</dt><dd class="mono" id="l-id"></dd></div>
+          <div><dt>Signed root</dt><dd class="mono" id="l-root"></dd></div>
+        </dl>
+        <div class="tree-wrap" id="tree"></div>
+        <p class="hint" id="tree-note"></p>
+      </div>
+      <div class="card">
+        <div class="code-head"><h3>Entries</h3>
+          <span>
+            <button class="link" id="btn-export" type="button">Export log</button>
+            <label class="link file">Import log<input id="file-import" type="file" accept="application/json,.json"></label>
+            <button class="link danger" id="btn-reset" type="button">Start a new log</button>
+          </span>
+        </div>
+        <div class="scroll"><table class="entries" id="entries"><thead><tr><th>#</th><th>Verdict</th><th>Subject</th><th>Reasons</th><th>Sealed</th><th></th></tr></thead><tbody></tbody></table></div>
+        <p class="hint" id="ledger-note"></p>
+      </div>
+    </section>
+
+    <!-- III. Verify -->
+    <section class="pane" id="p-verify" role="tabpanel" aria-labelledby="t-verify" hidden>
+      <div class="cols">
+        <div class="card">
+          <h2><span class="num">III</span> A receipt</h2>
+          <label for="rcpt">Paste a receipt (JSON)</label>
+          <textarea id="rcpt" spellcheck="false" rows="14" placeholder='{ "v": 1, "entry": { … }, "index": 0, "proof": [ … ], "sth": { … } }'></textarea>
+          <label for="expect">Log address you trust <small>optional</small></label>
+          <input id="expect" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+          <label class="check"><input id="expect-mine" type="checkbox" checked> Expect this browser's log</label>
+          <div class="row">
+            <button class="btn primary" id="btn-verify" type="button">Verify offline</button>
+            <button class="btn ghost" id="btn-tamper" type="button">Tamper with it, then verify</button>
+          </div>
+        </div>
+        <div class="card" aria-live="polite">
+          <h2><span class="num">&nbsp;</span> The checks</h2>
+          <div class="empty" id="verify-empty"><p>No receipt checked yet.</p><p class="hint">Verification uses only the receipt itself: no network, no server, no account.</p></div>
+          <ol class="checks" id="checks" hidden></ol>
+          <div class="verdict" id="verify-verdict" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IV. Audit -->
+    <section class="pane" id="p-audit" role="tabpanel" aria-labelledby="t-audit" hidden>
+      <div class="cols">
+        <div class="card">
+          <h2><span class="num">IV</span> Did the log only grow?</h2>
+          <p class="hint">An auditor holds two signed tree heads from different days and asks for a consistency proof. If anyone edited or removed an old entry, the proof cannot exist.</p>
+          <div class="fields two">
+            <label for="a-first">Older head: size</label><input id="a-first" type="text" inputmode="numeric" autocomplete="off">
+            <label for="a-second">Newer head: size</label><input id="a-second" type="text" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="row">
+            <button class="btn primary" id="btn-audit" type="button">Prove the log only grew</button>
+            <button class="btn ghost" id="btn-rewrite" type="button">Rewrite history, then audit</button>
+          </div>
+          <p class="hint" id="audit-note"></p>
+        </div>
+        <div class="card" aria-live="polite">
+          <h2><span class="num">&nbsp;</span> The checks</h2>
+          <div class="empty" id="audit-empty"><p>No audit run yet.</p><p class="hint">Add a few entries first, then audit.</p></div>
+          <ol class="checks" id="audit-checks" hidden></ol>
+          <div class="verdict" id="audit-verdict" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how">
+      <h2>How it works</h2>
+      <div class="steps">
+        <article><b>1</b><h3>Verify</h3><p>The attestation's signature is recovered and compared with the accepted attestor, then your policy is applied: host, method, age, replay.</p></article>
+        <article><b>2</b><h3>Seal</h3><p>The verdict becomes an entry in a Merkle log (RFC 6962). The attested data is committed with a random salt, so the log shows nothing about it.</p></article>
+        <article><b>3</b><h3>Sign</h3><p>The log signs its current head: size, root and time. The head fixes every entry's place in history.</p></article>
+        <article><b>4</b><h3>Prove</h3><p>The receipt carries the audit path. Anyone can recompute the root and check the signature without asking the notary.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Proof Notary · MIT licensed</span>
+    <span>Bundles ethers v5 (MIT) for signature recovery.</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="vendor/ethers.umd.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

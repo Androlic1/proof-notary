@@ -1,0 +1,8 @@
+node_modules/
+.vercel/
+.env
+.env.*
+*.log
+notary-data/
+.tools/
+.DS_Store
