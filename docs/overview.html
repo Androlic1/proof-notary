@@ -34,7 +34,7 @@ a { color: #ecd299; }
   <p class="lead">Verifying a Primus attestation tells you something at one moment. Proof Notary makes that moment provable later: it checks the attestation, records the verdict in an append-only Merkle log signed by its own key, and returns a receipt anyone can verify offline.</p>
   <div class="grid3">
     <div class="card"><b>RFC 6962</b><p>Merkle log with inclusion and consistency proofs</p></div>
-    <div class="card"><b>47</b><p>tests, every proof exhaustively checked for small trees</p></div>
+    <div class="card"><b>70</b><p>tests, mutation testing, every proof exhaustively checked for small trees</p></div>
     <div class="card"><b>0</b><p>servers needed to verify a receipt</p></div>
   </div>
   <h3>Why it matters</h3>
@@ -48,7 +48,7 @@ a { color: #ecd299; }
 
 <section class="page">
   <h2>Notarize</h2>
-  <p>Paste an attestation, set a policy (hosts, age, https) and seal it. The signature is recovered and compared with the Primus attestor, then the verdict becomes an entry with a signed receipt. This is a real attestation signed by Primus.</p>
+  <p>Paste an attestation, or a list of up to 200 at once, set a policy (hosts, age, https) and seal it. The signature is recovered and compared with the Primus attestor, then the verdict becomes an entry with a signed receipt. This is a real attestation signed by Primus.</p>
   <div class="shot"><img src="img/accepted.png" alt="An accepted entry"></div>
   <div class="foot"><span>Notarize</span><span>2 / 4</span></div>
 </section>
